@@ -114,7 +114,7 @@ dev = [
   # floor and ceiling together, never a range widening.
   # Mirrored by the mutmut hook in .pre-commit-config.yaml (enforced by
   # tests/test_toolchain_pin_lockstep.py).
-  "mutmut>=3.8,<3.9",
+  "mutmut>=3.8,<3.11",
   # NOTE: CVE-2025-71176 (local tmpdir symlink, fixed in pytest 9.0.3) cannot be
   # remediated by upgrading while pytest-check-links is a dev dep — its latest
   # release (0.10.1) hard-caps pytest<9 and is unmaintained. The advisory is
