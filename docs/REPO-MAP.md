@@ -204,8 +204,10 @@ What the slice-2 scanner produces:
   an edge, matching the runtime for `import pkg.x`, `from pkg import x`, and
   `from . import x` alike; for an absolute import PEP 420 namespace portions
   merge across roots in order and never beat a regular package at a shallower
-  root; a relative import is rooted at the parent of the topmost regular
-  package above its anchored package and searches that root ALONE, because
+  root; a relative import cannot climb above the topmost regular package
+  (in `src/pkg/sub/m.py` with regular packages `pkg` and `sub`,
+  `from ... import x` has no edge to `src/x.py`). It searches the parent of
+  the topmost regular package above its anchored package ALONE, because
   its dots name the importer's own package, so portions under shallower roots
   are a deliberate under-edge rather than a guessed one),
   **TypeScript/JavaScript** (relative-path resolution with extension probing

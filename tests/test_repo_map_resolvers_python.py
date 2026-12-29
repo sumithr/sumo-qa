@@ -146,6 +146,29 @@ def test_resolve_relative_consuming_all_package_components_yields_nothing():
     assert resolver.resolve("pkg/sub/a.py", imp, files) == []
 
 
+@pytest.mark.parametrize("level", [3, 4])
+def test_relative_import_cannot_climb_out_of_a_package_below_the_repo_root(level):
+    # With demo/r12 on sys.path the importer is pkg.sub.mod. Neither demo/r12
+    # nor demo is part of that package, even if the requested file exists.
+    importer = "demo/r12/pkg/sub/mod.py"
+    files = {
+        importer,
+        "demo/r12/pkg/__init__.py",
+        "demo/r12/pkg/sub/__init__.py",
+        "demo/r12/escapee.py",
+        "demo/escapee.py",
+    }
+    imp = RawImport(module="", level=level, names=("escapee",), function_local=False)
+    assert resolver.resolve(importer, imp, files) == []
+
+
+def test_relative_import_can_reach_the_top_regular_package_below_the_repo_root():
+    importer = "src/pkg/sub/mod.py"
+    files = {importer, "src/pkg/__init__.py", "src/pkg/sub/__init__.py", "src/pkg/shared.py"}
+    imp = RawImport(module="", level=2, names=("shared",), function_local=False)
+    assert resolver.resolve(importer, imp, files) == ["src/pkg/__init__.py", "src/pkg/shared.py"]
+
+
 def test_resolve_absolute_syspath_walkup_prefers_deepest_root():
     # The same module name exists under two candidate roots; the deepest
     # ancestor of the importer (src/app/) must win over the shallower (src/).
