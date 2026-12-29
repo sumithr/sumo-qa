@@ -331,29 +331,30 @@ class PythonResolver:
         shallower ancestor than its parent (``app/pkg/sub/deep/`` imported
         as ``pkg.sub.deep`` from ``app/``).
 
-        A relative import whose dots consume the importer's whole directory
-        path (``up >= len(package)``) is resolved as nothing: it has walked
-        off the top of the repo, and anchoring at the repo root would
-        fabricate a false edge to a root-level file. Note this counts
-        DIRECTORY components, not package ones, so it only catches the
-        overshoot when the package chain starts at the repo root. Dots that
-        climb past the topmost ``__init__.py`` into a directory that is
-        really a ``sys.path`` root still resolve, where the runtime raises
-        "attempted relative import beyond top-level package" -- a known
-        over-edge inherited from the previous resolver, not closed here.
+        The dots cannot consume the whole directory path or climb out of
+        the topmost regular package into its ``sys.path`` root. Check each
+        step before discarding the climbed components. In ``src/pkg/sub/m.py``
+        with regular packages ``pkg`` and ``sub``, ``from ... import x`` would
+        otherwise fabricate an edge to ``src/x.py``. With only namespace
+        directories there is no such boundary to infer from the file set.
         """
         package = importer.split("/")[:-1]  # the importer's package is its directory
         up = imp.level - 1  # `from .` (level 1) anchors at the importer's own package
         if up >= len(package):
             return None
+
+        def is_regular_package(depth: int) -> bool:
+            return any(barrel in file_set for barrel in self._barrels_of("/".join(package[:depth])))
+
         base = package[: len(package) - up] if up else list(package)
+        for depth in range(len(package), len(base), -1):
+            if is_regular_package(depth) and not is_regular_package(depth - 1):
+                return None
         tail = imp.module.split(".") if imp.module else []
         # Climb while the parent directory is a regular package: the chain of
         # __init__.py directories fixes the root at the topmost one's parent.
         top = len(base) - 1
-        while top > 0 and any(
-            barrel in file_set for barrel in self._barrels_of("/".join(base[:top]))
-        ):
+        while top > 0 and is_regular_package(top):
             top -= 1
         root = base[:top]
         return root, [*base[top:], *tail]
